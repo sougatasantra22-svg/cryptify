@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Encrypt and decrypt text or files locally with AES-256-GCM.">
+<title>Cryptify — Universal File & Text Encryption</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111b2b;--panel2:#0b1422;--line:#293951;--text:#edf3ff;--muted:#9aabc4;--a:#7e9fff;--mint:#5ce0c1;--red:#ff7c8e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,system-ui,Segoe UI,sans-serif;color:var(--text);background:radial-gradient(ellipse at 12% 0%,#1a2a50 0,transparent 43%),radial-gradient(ellipse at 90% 28%,#10413e 0,transparent 35%),var(--bg)}
+.wrap{width:min(940px,92%);margin:auto;padding:42px 0}.hero{text-align:center;margin-bottom:28px}.logo{display:inline-grid;place-items:center;width:55px;height:55px;border:1px solid #435a82;border-radius:17px;background:#172541;color:var(--mint);font-size:27px}
+h1{font-size:clamp(30px,5vw,43px);letter-spacing:-1.4px;margin:13px 0 7px}h1 span{color:var(--mint)}.sub{color:var(--muted);line-height:1.6;margin:0}
+.card{background:linear-gradient(145deg,#152136f2,#0d1524f5);border:1px solid var(--line);border-radius:20px;padding:23px;box-shadow:0 22px 70px #0006}
+.rowtabs{display:flex;gap:8px;padding:5px;background:#080e19;border:1px solid var(--line);border-radius:12px;margin-bottom:17px}.tab{flex:1;border:0;border-radius:8px;padding:11px;background:transparent;color:var(--muted);font-weight:750;cursor:pointer}.tab.active{background:#293d62;color:white;box-shadow:inset 0 0 0 1px #4b6597}
+label{display:block;margin:17px 0 8px;font-size:13px;font-weight:750;color:#dce7fb}
+textarea,input[type=password]{width:100%;background:var(--panel2);color:var(--text);border:1px solid #344761;border-radius:11px;padding:13px;font:inherit;outline:none}textarea{min-height:145px;resize:vertical;line-height:1.5}textarea:focus,input:focus{border-color:var(--a);box-shadow:0 0 0 3px #7e9fff20}
+.filebox{border:1px dashed #506789;border-radius:13px;background:#0b1525;padding:22px;text-align:center}.filebox input{max-width:100%;margin:5px auto 10px;color:var(--muted)}.filebox p{margin:5px 0;color:var(--muted);font-size:12px}.filebox strong{display:block;margin-bottom:5px}.filename{color:var(--mint)!important;overflow-wrap:anywhere}
+.pass{position:relative}.pass input{padding-right:75px}.show{position:absolute;right:8px;top:7px;border:0;border-radius:7px;background:#20304a;color:#dce7fb;padding:7px 10px;cursor:pointer}
+.hint{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.5}.actions{display:flex;gap:10px;margin-top:19px;flex-wrap:wrap}button.primary,button.secondary{border:1px solid transparent;border-radius:10px;padding:12px 17px;font-weight:750;cursor:pointer}.primary{flex:1;min-width:190px;color:#07151a;background:linear-gradient(100deg,var(--mint),#9be9d8)}.secondary{background:#1b2a42;color:#dce7fb;border-color:#354a69}button:hover{filter:brightness(1.1)}button:disabled{opacity:.55;cursor:wait}
+.status{min-height:22px;margin-top:13px;color:var(--muted);font-size:13px}.status.error{color:var(--red)}.status.ok{color:var(--mint)}
+.result{display:none;margin-top:19px;padding:15px;border:1px solid #2c6a5e;border-radius:13px;background:#0b211e}.result.show{display:block}.result strong{display:block;color:var(--mint);font-size:14px;margin-bottom:8px}.result p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.result textarea{min-height:105px;background:#081916;border-color:#28534c;font-size:12px}.result-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.result-actions button{font-size:12px;padding:9px 12px}
+.security{display:flex;gap:11px;margin-top:18px;padding:14px;border:1px solid #2c3d56;border-radius:12px;background:#0b1421;color:var(--muted);font-size:12px;line-height:1.6}.security b{color:#e1ebfc}footer{text-align:center;color:#71819b;font-size:12px;margin-top:22px}
+@media(max-width:580px){.wrap{padding:25px 0}.card{padding:16px}.actions{flex-direction:column}.actions button{width:100%}}
+</style></head>
+<body><main class="wrap">
+<header class="hero"><div class="logo">⌁</div><h1>Crypt<span>ify</span></h1><p class="sub">Encrypt text or almost any file format — privately, in your browser.<br>Your data stays on your device.</p></header>
+<section class="card">
+<div class="rowtabs" aria-label="Data type"><button class="tab active" id="textMode">Text</button><button class="tab" id="fileMode">Files</button></div>
+<div class="rowtabs" aria-label="Operation"><button class="tab active" id="encryptMode">Encrypt</button><button class="tab" id="decryptMode">Decrypt</button></div>
+
+<div id="textPanel"><label for="textInput" id="textLabel">Your message</label><textarea id="textInput" placeholder="Type or paste the text you want to encrypt..."></textarea></div>
+<div id="filePanel" hidden><label for="fileInput" id="fileLabel">Choose a file</label><div class="filebox"><strong id="filePrompt">Select any file to encrypt</strong><input id="fileInput" type="file"><p id="fileHelp">Documents, photos, videos, audio, archives, code, and more.</p><p class="filename" id="fileName">No file selected</p></div></div>
+
+<label for="password">Passphrase</label><div class="pass"><input id="password" type="password" autocomplete="new-password" placeholder="Create a strong passphrase"><button class="show" id="togglePass" type="button">Show</button></div>
+<div class="hint" id="passHint">Use at least 12 characters. You will need this exact passphrase to decrypt.</div>
+<div class="actions"><button class="primary" id="runBtn">Encrypt text</button><button class="secondary" id="clearBtn" type="button">Clear</button></div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<div class="result" id="result"><strong id="resultTitle">Encrypted output</strong><p id="resultInfo"></p><textarea id="resultText" readonly hidden></textarea><div class="result-actions"><button class="secondary" id="copyBtn" type="button">Copy result</button><button class="secondary" id="downloadBtn" type="button">Download result</button><button class="secondary" id="useResultBtn" type="button">Use result as input</button></div></div>
+<div class="security"><span>🔒</span><div><b>Local encryption:</b> Uses AES-256-GCM with a unique random salt and IV, and PBKDF2-SHA-256 (310,000 iterations). Files are encrypted byte-for-byte; the original filename and MIME type are stored inside the encrypted package. Nothing is uploaded. Losing your passphrase means the data cannot be recovered.</div></div>
+</section><footer>Cryptify · Text + file encryption · No account · No upload</footer></main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), te=new TextEncoder(), td=new TextDecoder();
+let dataMode='text', operation='encrypt', resultBlob=null, resultFilename='cryptify-output.cryptify';
+const MAGIC=te.encode('CRYPTIFY-FILE-V1\n');
+function status(s,type=''){$('status').textContent=s;$('status').className='status '+type}
+function b64(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(s)}
+function unb64(s){const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0))}
+function concat(...arrays){const n=arrays.reduce((s,a)=>s+a.length,0),out=new Uint8Array(n);let p=0;for(const a of arrays){out.set(a,p);p+=a.length}return out}
+async function keyFrom(pass,salt){const material=await crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encryptBytes(bytes,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await keyFrom(pass,salt);const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes));return{salt,iv,ct}}
+async function decryptBytes(ct,pass,salt,iv){const key=await keyFrom(pass,salt);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct))}
+function packageFile(metadata,salt,iv,ct){const meta=te.encode(JSON.stringify(metadata));if(meta.length>65535)throw Error('File metadata is too large.');const len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,meta.length);return new Blob([MAGIC,len,meta,salt,iv,ct],{type:'application/octet-stream'})}
+async function unpackFile(file,pass){const bytes=new Uint8Array(await file.arrayBuffer());if(bytes.length<MAGIC.length+4+16+12+16)throw Error('This file is too small to be a valid Cryptify package.');
+for(let i=0;i<MAGIC.length;i++)if(bytes[i]!==MAGIC[i])throw Error('This is not a Cryptify encrypted file (.cryptify).');
+let p=MAGIC.length,ml=new DataView(bytes.buffer,bytes.byteOffset+p,4).getUint32(0);p+=4;if(ml>65535||p+ml+28+16>bytes.length)throw Error('The encrypted package is damaged or incomplete.');
+let meta;try{meta=JSON.parse(td.decode(bytes.slice(p,p+ml)))}catch{throw Error('The encrypted file metadata is invalid.')}p+=ml;
+if(meta.format!=='CRYPTIFY-FILE'||meta.version!==1||typeof meta.name!=='string')throw Error('Unsupported Cryptify file package.');
+const salt=bytes.slice(p,p+16);p+=16;const iv=bytes.slice(p,p+12);p+=12;const plain=await decryptBytes(bytes.slice(p),pass,salt,iv);return{plain,meta}}
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function showResult(blob,name,title,info,textValue=null){resultBlob=blob;resultFilename=name;$('resultTitle').textContent=title;$('resultInfo').textContent=info;$('resultText').hidden=textValue===null;$('resultText').value=textValue??'';$('copyBtn').hidden=textValue===null;$('useResultBtn').hidden=dataMode!=='text'||textValue===null;$('result').classList.add('show')}
+function setModes(){const isText=dataMode==='text',enc=operation==='encrypt';$('textMode').classList.toggle('active',isText);$('fileMode').classList.toggle('active',!isText);$('encryptMode').classList.toggle('active',enc);$('decryptMode').classList.toggle('active',!enc);$('textPanel').hidden=!isText;$('filePanel').hidden=isText;$('textLabel').textContent=enc?'Your message':'Encrypted text package (JSON)';$('textInput').placeholder=enc?'Type or paste text to encrypt...':'Paste the encrypted text JSON package...';$('fileLabel').textContent=enc?'Choose a file to encrypt':'Choose a .cryptify file to decrypt';$('filePrompt').textContent=enc?'Select any file to encrypt':'Select a Cryptify encrypted file';$('fileHelp').textContent=enc?'Documents, photos, videos, audio, archives, code, and more.':'Choose a .cryptify package created by Cryptify.';$('passHint').textContent=enc?'Use at least 12 characters. You will need this exact passphrase to decrypt.':'Enter the same passphrase used during encryption.';$('password').placeholder=enc?'Create a strong passphrase':'Enter the original passphrase';$('runBtn').textContent=(enc?'Encrypt ':'Decrypt ')+(isText?'text':'file');$('result').classList.remove('show');status('')}
+$('textMode').onclick=()=>{dataMode='text';setModes()};$('fileMode').onclick=()=>{dataMode='file';setModes()};$('encryptMode').onclick=()=>{operation='encrypt';setModes()};$('decryptMode').onclick=()=>{operation='decrypt';setModes()};
+$('fileInput').onchange=()=>{$('fileName').textContent=$('fileInput').files[0]?$('fileInput').files[0].name+' · '+formatSize($('fileInput').files[0].size):'No file selected'};
+function formatSize(n){if(n<1024)return n+' B';const u=['KB','MB','GB','TB'];let i=-1;do{n/=1024;i++}while(n>=1024&&i<u.length-1);return n.toFixed(2)+' '+u[i]}
+$('togglePass').onclick=()=>{const f=$('password'),v=f.type==='password';f.type=v?'text':'password';$('togglePass').textContent=v?'Hide':'Show'};
+$('clearBtn').onclick=()=>{$('textInput').value='';$('password').value='';$('fileInput').value='';$('fileName').textContent='No file selected';$('result').classList.remove('show');resultBlob=null;status('Fields cleared.')};
+$('runBtn').onclick=async()=>{const pass=$('password').value;if(!pass)return status('Please enter a passphrase.','error');if(operation==='encrypt'&&pass.length<12)return status('Choose a passphrase with at least 12 characters.','error');if(!crypto?.subtle)return status('Web Crypto is unavailable. Use a modern browser on HTTPS or localhost.','error');
+const btn=$('runBtn');btn.disabled=true;btn.textContent='Working...';$('result').classList.remove('show');
+try{
+if(dataMode==='text'){
+const input=$('textInput').value;if(!input.trim())throw Error('Please enter some text.');
+if(operation==='encrypt'){const {salt,iv,ct}=await encryptBytes(te.encode(input),pass);const pkg={format:'CRYPTIFY',version:1,algorithm:'AES-256-GCM',kdf:'PBKDF2-SHA-256',iterations:310000,salt:b64(salt),iv:b64(iv),ciphertext:b64(ct)};const out=JSON.stringify(pkg,null,2);showResult(new Blob([out],{type:'application/json'}),'cryptify-encrypted.txt','Encrypted text','Save this encrypted package. Keep your passphrase safe.',out);status('Text encrypted successfully.','ok')}
+else{let pkg;try{pkg=JSON.parse(input)}catch{throw Error('Encrypted text package is not valid JSON.')}if(pkg.format!=='CRYPTIFY'||pkg.version!==1||pkg.algorithm!=='AES-256-GCM'||pkg.kdf!=='PBKDF2-SHA-256'||pkg.iterations!==310000)throw Error('Unsupported or invalid Cryptify text package.');const plain=await decryptBytes(unb64(pkg.ciphertext),pass,unb64(pkg.salt),unb64(pkg.iv));const out=td.decode(plain);showResult(new Blob([plain],{type:'text/plain'}),'cryptify-decrypted.txt','Decrypted text','Your original text is restored.',out);status('Text decrypted successfully.','ok')}
+}else{
+const file=$('fileInput').files[0];if(!file)throw Error('Please choose a file first.');
+if(operation==='encrypt'){const bytes=new Uint8Array(await file.arrayBuffer());const {salt,iv,ct}=await encryptBytes(bytes,pass);const meta={format:'CRYPTIFY-FILE',version:1,name:file.name,type:file.type||'application/octet-stream',lastModified:file.lastModified,size:file.size};const blob=packageFile(meta,salt,iv,ct);showResult(blob,file.name+'.cryptify','Encrypted file',file.name+' · '+formatSize(file.size)+' → '+formatSize(blob.size)+'. Click Download result to save.');status('File encrypted successfully.','ok')}
+else{const {plain,meta}=await unpackFile(file,pass);const blob=new Blob([plain],{type:meta.type||'application/octet-stream'});const safeName=meta.name.replace(/[\/\\]/g,'_');showResult(blob,safeName,'Decrypted file',safeName+' · '+formatSize(plain.length)+'. Click Download result to restore the original file.');status('File decrypted successfully.','ok')}
+}
+}catch(e){status(e.name==='OperationError'?'Decryption failed. The passphrase may be incorrect, or the data may be damaged.':e.message||'Something went wrong.','error')}
+finally{btn.disabled=false;btn.textContent=(operation==='encrypt'?'Encrypt ':'Decrypt ')+(dataMode==='text'?'text':'file')}
+};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('resultText').value);status('Copied to clipboard.','ok')}catch{$('resultText').select();status('Select the text and press Ctrl+C.')}};
+$('downloadBtn').onclick=()=>{if(resultBlob)download(resultBlob,resultFilename)};
+$('useResultBtn').onclick=()=>{if(dataMode==='text'){$('textInput').value=$('resultText').value;status('Result moved into the input field.')}};
+setModes();
+})();
+</script></body></html>
